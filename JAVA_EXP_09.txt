@@ -1,0 +1,256 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.example</groupId>
+    <artifactId>OnlineStudentManagementSystem</artifactId>
+    <version>1.0</version>
+    <packaging>war</packaging>
+
+    <dependencies>
+        <!-- Spring Dependencies -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webmvc</artifactId>
+            <version>5.3.30</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-orm</artifactId>
+            <version>5.3.30</version>
+        </dependency>
+
+        <!-- Hibernate -->
+        <dependency>
+            <groupId>org.hibernate</groupId>
+            <artifactId>hibernate-core</artifactId>
+            <version>5.6.15.Final</version>
+        </dependency>
+
+        <!-- MySQL -->
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+            <version>8.0.33</version>
+        </dependency>
+
+        <!-- Servlet & JSP -->
+        <dependency>
+            <groupId>javax.servlet</groupId>
+            <artifactId>javax.servlet-api</artifactId>
+            <version>4.0.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>javax.servlet.jsp</groupId>
+            <artifactId>javax.servlet.jsp-api</artifactId>
+            <version>2.3.3</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- JSTL -->
+        <dependency>
+            <groupId>javax.servlet</groupId>
+            <artifactId>jstl</artifactId>
+            <version>1.2</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>OnlineStudentManagementSystem</finalName>
+    </build>
+</project>
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC "-//Hibernate/Hibernate Configuration DTD//EN"
+        "http://hibernate.sourceforge.net/hibernate-configuration-3.0.dtd">
+<hibernate-configuration>
+    <session-factory>
+        <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
+        <property name="hibernate.connection.url">jdbc:mysql://localhost:3306/student_db</property>
+        <property name="hibernate.connection.username">root</property>
+        <property name="hibernate.connection.password">1234</property>
+        <property name="hibernate.dialect">org.hibernate.dialect.MySQL8Dialect</property>
+        <property name="hibernate.hbm2ddl.auto">update</property>
+        <property name="show_sql">true</property>
+        <mapping class="com.example.studentmgmt.model.Student"/>
+    </session-factory>
+</hibernate-configuration>
+package com.example.studentmgmt.model;
+
+import javax.persistence.*;
+
+@Entity
+@Table(name = "students")
+public class Student {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+
+    private String name;
+    private String email;
+    private String department;
+
+    // Getters and Setters
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getDepartment() { return department; }
+    public void setDepartment(String department) { this.department = department; }
+}
+package com.example.studentmgmt.dao;
+
+import java.util.List;
+import com.example.studentmgmt.model.Student;
+
+public interface StudentDAO {
+    void saveStudent(Student student);
+    List<Student> getAllStudents();
+    Student getStudentById(int id);
+    void deleteStudent(int id);
+}
+package com.example.studentmgmt.dao;
+
+import java.util.List;
+import javax.persistence.*;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+import com.example.studentmgmt.model.Student;
+
+@Repository
+@Transactional
+public class StudentDAOImpl implements StudentDAO {
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    @Override
+    public void saveStudent(Student student) {
+        entityManager.merge(student);
+    }
+
+    @Override
+    public List<Student> getAllStudents() {
+        return entityManager.createQuery("from Student", Student.class).getResultList();
+    }
+
+    @Override
+    public Student getStudentById(int id) {
+        return entityManager.find(Student.class, id);
+    }
+
+    @Override
+    public void deleteStudent(int id) {
+        Student s = entityManager.find(Student.class, id);
+        if (s != null) entityManager.remove(s);
+    }
+}
+package com.example.studentmgmt.service;
+
+import java.util.List;
+import com.example.studentmgmt.model.Student;
+
+public interface StudentService {
+    void saveStudent(Student student);
+    List<Student> getAllStudents();
+    Student getStudentById(int id);
+    void deleteStudent(int id);
+}
+package com.example.studentmgmt.service;
+
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.example.studentmgmt.dao.StudentDAO;
+import com.example.studentmgmt.model.Student;
+
+@Service
+@Transactional
+public class StudentServiceImpl implements StudentService {
+
+    @Autowired
+    private StudentDAO studentDAO;
+
+    public void saveStudent(Student student) { studentDAO.saveStudent(student); }
+    public List<Student> getAllStudents() { return studentDAO.getAllStudents(); }
+    public Student getStudentById(int id) { return studentDAO.getStudentById(id); }
+    public void deleteStudent(int id) { studentDAO.deleteStudent(id); }
+}
+package com.example.studentmgmt.controller;
+
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import com.example.studentmgmt.model.Student;
+import com.example.studentmgmt.service.StudentService;
+
+@Controller
+public class StudentController {
+
+    @Autowired
+    private StudentService studentService;
+
+    @GetMapping("/")
+    public String viewHomePage(Model model) {
+        List<Student> list = studentService.getAllStudents();
+        model.addAttribute("listStudents", list);
+        return "list";
+    }
+
+    @GetMapping("/new")
+    public String newStudentForm(Model model) {
+        model.addAttribute("student", new Student());
+        return "add";
+    }
+
+    @PostMapping("/save")
+    public String saveStudent(@ModelAttribute("student") Student student) {
+        studentService.saveStudent(student);
+        return "redirect:/";
+    }
+
+    @GetMapping("/edit/{id}")
+    public String editForm(@PathVariable("id") int id, Model model) {
+        model.addAttribute("student", studentService.getStudentById(id));
+        return "edit";
+    }
+
+    @GetMapping("/delete/{id}")
+    public String deleteStudent(@PathVariable("id") int id) {
+        studentService.deleteStudent(id);
+        return "redirect:/";
+    }
+}
+<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
+<html>
+<head><title>Student List</title></head>
+<body>
+<h2>Student Records</h2>
+<a href="new">Add New Student</a>
+<table border="1">
+<tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Actions</th></tr>
+<c:forEach var="student" items="${listStudents}">
+<tr>
+<td>${student.id}</td>
+<td>${student.name}</td>
+<td>${student.email}</td>
+<td>${student.department}</td>
+<td>
+<a href="edit/${student.id}">Edit</a> | 
+<a href="delete/${student.id}">Delete</a>
+</td>
+</tr>
+</c:forEach>
+</table>
+</body>
+</html>
